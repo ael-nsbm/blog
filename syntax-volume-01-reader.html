@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Syntax · Volume 01 — Association of Engineering Linguists</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Lora:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- PDF.js (renders the PDF pages) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- StPageFlip (page-turn animation) -->
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+
+  <style>
+    :root {
+      --teal-900: #0A3440;
+      --teal-800: #0E4A5A;
+      --teal-700: #0F5F73;
+      --gold: #D4922A;
+      --orange: #E0561F;
+      --cream: #F7F4ED;
+      --paper: #FFFFFF;
+      --ink: #12313A;
+      --muted: #5C737B;
+      --line: #E3DED2;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: var(--teal-900);
+      -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body { display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+
+    /* ---------- Header ---------- */
+    header {
+      position: relative;
+      z-index: 20;
+      flex-shrink: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      padding: 8px 16px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    header::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -3px; height: 3px;
+      background: linear-gradient(90deg, var(--teal-700) 0%, var(--gold) 55%, var(--orange) 100%);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 44%; }
+    .brand img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+    .brand h1 {
+      margin: 0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 700;
+      font-size: 20px;
+      line-height: 1.1;
+      color: var(--teal-800);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      letter-spacing: .03em;
+      color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .nav, .tools { display: flex; align-items: center; gap: 4px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 7px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--teal-800);
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .btn:hover { background: var(--cream); }
+    .btn:disabled { opacity: .3; pointer-events: none; }
+    .btn svg { width: 17px; height: 17px; display: block; }
+    .btn.active { background: rgba(212,146,42,.16); color: #9A5F0C; border-color: rgba(212,146,42,.45); }
+    .btn.muted { color: var(--muted); }
+    .btn.muted:hover { color: var(--teal-800); }
+
+    .pager {
+      display: flex; align-items: center; gap: 6px;
+      padding: 3px 10px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pager input {
+      width: 34px; padding: 0;
+      border: 0; background: transparent; outline: none;
+      text-align: center; font: inherit; font-weight: 600; color: var(--ink);
+      -moz-appearance: textfield;
+    }
+    .pager input::-webkit-outer-spin-button,
+    .pager input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .pager input:focus { box-shadow: 0 0 0 1px var(--gold); border-radius: 4px; }
+    .pager b { color: var(--ink); font-weight: 600; }
+
+    .zoom-label {
+      min-width: 56px;
+      padding: 6px 8px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: 500 12px 'Plus Jakarta Sans', sans-serif;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .divider { width: 1px; height: 18px; background: var(--line); margin: 0 3px; }
+
+    /* ---------- Stage ---------- */
+    #stage-wrap { position: relative; flex: 1; min-height: 0; }
+
+    #stage {
+      position: absolute; inset: 0;
+      display: flex;
+      overflow: auto;
+      padding: 18px 12px;
+      background:
+        radial-gradient(ellipse at 50% 25%, #14627A 0%, var(--teal-800) 38%, var(--teal-900) 85%);
+      -webkit-overflow-scrolling: touch;
+    }
+    /* One finger scrolls; pinch is handled by our own zoom code */
+    #stage, #stage * { touch-action: pan-x pan-y !important; }
+
+    #stage::-webkit-scrollbar { width: 8px; height: 8px; }
+    #stage::-webkit-scrollbar-track { background: transparent; }
+    #stage::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 9999px; }
+
+    #book-host { margin: auto; flex-shrink: 0; }
+    .zoom-box { position: relative; }
+    .book {
+      position: absolute; top: 0; left: 0;
+      transform-origin: 0 0;
+      filter: drop-shadow(0 18px 28px rgba(0,0,0,.38));
+    }
+
+    .page { background: var(--paper); overflow: hidden; }
+    .page img {
+      display: block; width: 100%; height: 100%;
+      object-fit: contain; background: #fff;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+    .warm .page img { filter: sepia(.24) brightness(.96) contrast(.97) hue-rotate(-6deg); }
+
+    /* Side arrows (desktop) */
+    .side {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      z-index: 10;
+      width: 40px; height: 40px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 9999px;
+      background: rgba(10,52,64,.55);
+      backdrop-filter: blur(4px);
+      color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, opacity .15s;
+    }
+    .side:hover { background: var(--gold); border-color: var(--gold); }
+    .side:disabled { opacity: 0; pointer-events: none; }
+    .side svg { width: 18px; height: 18px; }
+    #side-prev { left: 10px; }
+    #side-next { right: 10px; }
+
+    /* Floating pill (mobile) */
+    #float-nav {
+      position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+      z-index: 10;
+      display: flex; align-items: center; gap: 12px;
+      padding: 6px 14px;
+      background: rgba(255,255,255,.96);
+      border: 1px solid var(--line);
+      border-radius: 9999px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.25);
+      font-size: 12px;
+    }
+    #float-nav button {
+      border: 0; background: transparent; padding: 2px 4px;
+      font: 600 12px 'Plus Jakarta Sans', sans-serif; color: var(--teal-800); cursor: pointer;
+    }
+    #float-nav button:disabled { opacity: .3; pointer-events: none; }
+    #float-nav span { font: italic 13px 'Lora', Georgia, serif; color: var(--ink); }
+
+    /* Loading + error */
+    .center-card { margin: auto; text-align: center; color: #fff; max-width: 320px; padding: 16px; }
+    .spinner {
+      width: 38px; height: 38px; margin: 0 auto 14px;
+      border: 2px solid rgba(255,255,255,.25); border-top-color: var(--gold);
+      border-radius: 50%; animation: spin .9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .center-card .big { font: italic 600 20px 'Cormorant Garamond', Georgia, serif; }
+    .center-card .small { margin-top: 4px; font-size: 12px; color: rgba(255,255,255,.7); }
+    .center-card a { color: var(--gold); }
+
+    #toast {
+      position: fixed; right: 16px; bottom: 16px; z-index: 50;
+      max-width: 280px; padding: 9px 14px;
+      background: var(--ink); color: #fff; font-size: 12px; border-radius: 10px;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity .25s, transform .25s;
+    }
+    #toast.show { opacity: 1; transform: none; }
+
+    /* Responsive */
+    @media (max-width: 720px) {
+      header { padding: 6px 10px; }
+      .brand { max-width: 62%; }
+      .brand img { width: 34px; height: 34px; }
+      .brand h1 { font-size: 17px; }
+      .brand p { display: none; }
+      .nav { order: 3; width: 100%; justify-content: center; border-top: 1px solid var(--line); padding-top: 5px; }
+      .side { display: none; }
+      #stage { padding: 12px 8px; }
+    }
+    @media (min-width: 721px) { #float-nav { display: none !important; } }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       CONFIGURATION — AEL · Syntax · Volume 01
+       For the next volume, change only PDF_URL, TITLE and SUBTITLE.
+       ===================================================================== -->
+  <script>
+    const CONFIG = {
+      PDF_URL: "https://github.com/ael-nsbm/blog/blob/main/ael-syntax-volume-01.pdf",
+      LOGO_URL: "https://github.com/ael-nsbm/blog/blob/main/ael-logo.png",
+      TITLE: "Syntax · Volume 01",
+      SUBTITLE: "The Art of Professional Email · Association of Engineering Linguists",
+      SHOW_COVER: true,          // true = first page is a standalone hard cover
+      SWIPE_TO_FLIP: true,       // swipe left/right to turn pages (only when not zoomed in)
+      DEFAULT_WARM_TINT: false,
+      ALLOW_DOWNLOAD: true,
+      SHOW_LOCAL_UPLOAD: false
+    };
+  </script>
+
+  <header>
+    <div class="brand">
+      <img id="logo" alt="Association of Engineering Linguists" />
+      <div style="min-width:0">
+        <h1 id="doc-title">Syntax</h1>
+        <p id="doc-subtitle"></p>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button id="btn-prev" class="btn" type="button" aria-label="Previous page" title="Previous page (←)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="pager">
+        <span>Page</span>
+        <input id="page-input" type="number" min="1" value="1" aria-label="Current page number" />
+        <span>of <b id="page-count">—</b></span>
+      </div>
+      <button id="btn-next" class="btn" type="button" aria-label="Next page" title="Next page (→)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <div class="tools">
+      <button id="btn-zoom-out" class="btn" type="button" aria-label="Zoom out" title="Zoom out (-)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      </button>
+      <button id="btn-zoom-label" class="zoom-label" type="button" title="Reset to fit">Fit</button>
+      <button id="btn-zoom-in" class="btn" type="button" aria-label="Zoom in" title="Zoom in (+)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      </button>
+      <div class="divider"></div>
+      <button id="btn-warm" class="btn muted" type="button" aria-label="Warm paper tint" title="Warm paper tint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button id="btn-full" class="btn muted" type="button" aria-label="Fullscreen" title="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+      <label id="upload-wrap" class="btn muted" title="Open a local PDF" style="cursor:pointer">
+        <input id="file-input" type="file" accept="application/pdf" class="hidden" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </label>
+      <button id="btn-download" class="btn muted" type="button" aria-label="Download PDF" title="Download PDF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="stage-wrap">
+    <div id="stage">
+      <div id="loading" class="center-card">
+        <div class="spinner"></div>
+        <div class="big">Typesetting pages…</div>
+        <div id="loading-sub" class="small">Preparing your reading folio</div>
+      </div>
+      <div id="error" class="center-card hidden">
+        <div class="big">This volume couldn’t be loaded</div>
+        <div class="small">Please check your connection and refresh the page.<br /><a id="error-link" href="#" target="_blank" rel="noopener">Open the PDF directly</a></div>
+      </div>
+      <div id="book-host"></div>
+    </div>
+
+    <button id="side-prev" class="side" type="button" aria-label="Previous page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button id="side-next" class="side" type="button" aria-label="Next page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+
+    <div id="float-nav" class="hidden">
+      <button id="float-prev" type="button">&larr; Prev</button>
+      <span id="float-indicator">i</span>
+      <button id="float-next" type="button">Next &rarr;</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    (function () {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        logo: $('logo'), title: $('doc-title'), subtitle: $('doc-subtitle'),
+        stage: $('stage'), host: $('book-host'),
+        loading: $('loading'), loadingSub: $('loading-sub'),
+        error: $('error'), errorLink: $('error-link'),
+        prev: $('btn-prev'), next: $('btn-next'),
+        sidePrev: $('side-prev'), sideNext: $('side-next'),
+        floatNav: $('float-nav'), floatPrev: $('float-prev'), floatNext: $('float-next'), floatInd: $('float-indicator'),
+        pageInput: $('page-input'), pageCount: $('page-count'),
+        zoomIn: $('btn-zoom-in'), zoomOut: $('btn-zoom-out'), zoomLabel: $('btn-zoom-label'),
+        warm: $('btn-warm'), full: $('btn-full'),
+        uploadWrap: $('upload-wrap'), fileInput: $('file-input'),
+        download: $('btn-download'), toast: $('toast')
+      };
+
+      const MAX_ZOOM = 4;
+
+      const S = {
+        pdf: null, total: 0, aspect: 0.7727, urls: [],
+        cur: 0, zoom: 1, portrait: false, flip: null,
+        box: null, bookEl: null, bookW: 0, bookH: 0,
+        warm: Boolean(CONFIG.DEFAULT_WARM_TINT),
+        sourceUrl: null, fileName: 'syntax.pdf', localBlobUrl: null
+      };
+
+      /* ---------- helpers ---------- */
+      let toastTimer;
+      function toast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+      }
+
+      function toRoman(n) {
+        const t = [['m',1000],['cm',900],['d',500],['cd',400],['c',100],['xc',90],['l',50],['xl',40],['x',10],['ix',9],['v',5],['iv',4],['i',1]];
+        let r = '';
+        for (const [s, v] of t) while (n >= v) { r += s; n -= v; }
+        return r;
+      }
+
+      // GitHub "blob" links -> raw links (needed so the browser can read the file)
+      function toRawUrl(u) {
+        const t = (u || '').trim();
+        if (t.includes('github.com') && t.includes('/blob/')) {
+          return t.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace('/blob/', '/');
+        }
+        return t;
+      }
+
+      function showLoading(sub) {
+        els.error.classList.add('hidden');
+        els.loading.classList.remove('hidden');
+        if (sub) els.loadingSub.textContent = sub;
+      }
+      function hideLoading() { els.loading.classList.add('hidden'); }
+      function showError() {
+        hideLoading();
+        destroyBook();
+        els.errorLink.href = S.sourceUrl || '#';
+        els.error.classList.remove('hidden');
+      }
+
+      /* ---------- PDF rendering ---------- */
+      async function renderPageToUrl(i) {
+        const page = await S.pdf.getPage(i);
+        const v1 = page.getViewport({ scale: 1 });
+        const scale = Math.min(3, 1400 / v1.width);
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
+        canvas.width = canvas.height = 0;
+        return URL.createObjectURL(blob);
+      }
+
+      function freeUrls() {
+        S.urls.forEach((u) => URL.revokeObjectURL(u));
+        S.urls = [];
+      }
+
+      async function loadPdf(source) {
+        showLoading('Opening the volume…');
+        try {
+          const pdf = await pdfjsLib.getDocument(source).promise;
+          S.pdf = pdf;
+          S.total = pdf.numPages;
+          S.cur = 0;
+          S.zoom = 1;
+
+          const p1 = await pdf.getPage(1);
+          const v = p1.getViewport({ scale: 1 });
+          S.aspect = v.width / v.height;
+
+          destroyBook();
+          freeUrls();
+          for (let i = 1; i <= S.total; i++) {
+            showLoading(`Typesetting page ${i} of ${S.total}…`);
+            S.urls.push(await renderPageToUrl(i));
+          }
+          hideLoading();
+          buildBook(0);
+        } catch (err) {
+          console.warn('Could not load PDF:', err);
+          showError();
+        }
+      }
+
+      /* ---------- Flipbook ---------- */
+      function destroyBook() {
+        if (S.flip) {
+          try { S.flip.destroy(); } catch (_) {}
+          S.flip = null;
+        }
+        S.box = null;
+        S.bookEl = null;
+        els.host.innerHTML = '';
+      }
+
+      function sizeZoomBox() {
+        if (!S.box || !S.bookEl) return;
+        S.box.style.width = (S.bookW * S.zoom) + 'px';
+        S.box.style.height = (S.bookH * S.zoom) + 'px';
+        S.bookEl.style.transform = `scale(${S.zoom})`;
+      }
+
+      function buildBook(startPage) {
+        destroyBook();
+        if (!S.urls.length) return;
+
+        const vw = els.stage.clientWidth;
+        const vh = els.stage.clientHeight;
+        S.portrait = vw < 720;
+
+        const padX = S.portrait ? 20 : 110;
+        const padY = S.portrait ? 24 : 36;
+        const reserve = S.portrait ? 48 : 0;
+        const availW = Math.max(200, vw - padX);
+        const availH = Math.max(240, vh - padY - reserve);
+
+        let pw = S.portrait ? availW : availW / 2;
+        let ph = pw / S.aspect;
+        if (ph > availH) { ph = availH; pw = ph * S.aspect; }
+        const cap = S.portrait ? 99999 : 820;
+        if (pw > cap) { pw = cap; ph = pw / S.aspect; }
+
+        pw = Math.round(pw);
+        ph = Math.round(ph);
+        S.bookW = S.portrait ? pw : pw * 2;
+        S.bookH = ph;
+
+        const box = document.createElement('div');
+        box.className = 'zoom-box';
+
+        const book = document.createElement('div');
+        book.className = 'book';
+        book.style.width = S.bookW + 'px';
+        book.style.height = S.bookH + 'px';
+
+        S.urls.forEach((url, i) => {
+          const div = document.createElement('div');
+          div.className = 'page';
+          if (CONFIG.SHOW_COVER && (i === 0 || i === S.urls.length - 1)) {
+            div.setAttribute('data-density', 'hard');
+          }
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = `Page ${i + 1}`;
+          img.draggable = false;
+          div.appendChild(img);
+          book.appendChild(div);
+        });
+
+        box.appendChild(book);
+        els.host.appendChild(box);
+        S.box = box;
+        S.bookEl = book;
+
+        S.flip = new St.PageFlip(book, {
+          width: pw,
+          height: ph,
+          size: 'fixed',
+          showCover: Boolean(CONFIG.SHOW_COVER),
+          usePortrait: true,
+          startPage: startPage || 0,
+          drawShadow: true,
+          maxShadowOpacity: 0.45,
+          flippingTime: 800,
+          useMouseEvents: false   // taps and drags no longer turn pages
+        });
+        S.flip.loadFromHTML(book.querySelectorAll('.page'));
+        S.flip.on('flip', (e) => { S.cur = e.data; updateUI(); });
+
+        S.cur = startPage || 0;
+        sizeZoomBox();
+        updateUI();
+      }
+
+      function updateUI() {
+        const n = S.total, c = S.cur;
+        els.pageCount.textContent = n || '—';
+        els.pageInput.max = n || 1;
+        els.pageInput.value = c + 1;
+
+        const atStart = c <= 0;
+        const atEnd = c >= n - 1 || (!S.portrait && c + 1 >= n - 1);
+        [els.prev, els.sidePrev, els.floatPrev].forEach((b) => (b.disabled = atStart));
+        [els.next, els.sideNext, els.floatNext].forEach((b) => (b.disabled = atEnd));
+
+        els.floatInd.textContent = `${toRoman(c + 1)} / ${toRoman(n)}`;
+        els.floatNav.classList.toggle('hidden', !(S.portrait && S.flip));
+
+        const fit = S.zoom <= 1.01;
+        els.zoomLabel.textContent = fit ? 'Fit' : Math.round(S.zoom * 100) + '%';
+        els.zoomOut.disabled = fit;
+        els.zoomIn.disabled = S.zoom >= MAX_ZOOM - 0.01;
+      }
+
+      function goTo(pageNumber) {
+        if (!S.flip) return;
+        const target = Math.max(0, Math.min(S.total - 1, (Number(pageNumber) || 1) - 1));
+        if (target === S.cur) return;
+        S.flip.flip(target);
+      }
+      const flipPrev = () => S.flip && S.flip.flipPrev();
+      const flipNext = () => S.flip && S.flip.flipNext();
+
+      /* ---------- Zoom (pinch, double-tap, buttons, Ctrl+scroll) ---------- */
+      function applyZoom(z, fx, fy) {
+        if (!S.box) return;
+        z = Math.max(1, Math.min(MAX_ZOOM, z));
+
+        const b = S.box.getBoundingClientRect();
+        const ax = b.width ? Math.max(0, Math.min(1, (fx - b.left) / b.width)) : 0.5;
+        const ay = b.height ? Math.max(0, Math.min(1, (fy - b.top) / b.height)) : 0.5;
+
+        S.zoom = z;
+        sizeZoomBox();
+
+        const nb = S.box.getBoundingClientRect();
+        els.stage.scrollLeft += (nb.left + ax * nb.width) - fx;
+        els.stage.scrollTop += (nb.top + ay * nb.height) - fy;
+        updateUI();
+      }
+
+      function zoomFromCenter(z) {
+        const r = els.stage.getBoundingClientRect();
+        applyZoom(z, r.left + r.width / 2, r.top + r.height / 2);
+      }
+
+      let pinch = null, swipe = null, lastTap = { t: 0, x: 0, y: 0 };
+      const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+
+      els.stage.addEventListener('touchstart', (e) => {
+        if (!S.flip) return;
+        if (e.touches.length === 2) {
+          pinch = { d: touchDist(e.touches), z: S.zoom };
+          swipe = null;
+        } else if (e.touches.length === 1) {
+          swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+        }
+      }, { passive: true });
+
+      els.stage.addEventListener('touchmove', (e) => {
+        if (pinch && e.touches.length === 2) {
+          e.preventDefault();
+          const t = e.touches;
+          const fx = (t[0].clientX + t[1].clientX) / 2;
+          const fy = (t[0].clientY + t[1].clientY) / 2;
+          applyZoom(pinch.z * (touchDist(t) / pinch.d), fx, fy);
+        }
+      }, { passive: false });
+
+      els.stage.addEventListener('touchend', (e) => {
+        if (pinch) {
+          if (e.touches.length < 2) pinch = null;
+          swipe = null;
+          return;
+        }
+        if (!swipe || e.changedTouches.length !== 1) return;
+
+        const t = e.changedTouches[0];
+        const dx = t.clientX - swipe.x;
+        const dy = t.clientY - swipe.y;
+        const dt = Date.now() - swipe.t;
+        swipe = null;
+
+        const isTap = Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 300;
+        if (isTap) {
+          const now = Date.now();
+          const near = Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 40;
+          if (now - lastTap.t < 320 && near) {
+            applyZoom(S.zoom < 1.5 ? 2.5 : 1, t.clientX, t.clientY);   // double-tap
+            lastTap.t = 0;
+          } else {
+            lastTap = { t: now, x: t.clientX, y: t.clientY };
+          }
+        } else if (
+          CONFIG.SWIPE_TO_FLIP && S.zoom <= 1.01 &&
+          Math.abs(dx) > 50 && Math.abs(dy) < Math.abs(dx) * 0.6
+        ) {
+          if (dx < 0) flipNext(); else flipPrev();
+        }
+      }, { passive: true });
+
+      els.stage.addEventListener('touchcancel', () => { pinch = null; swipe = null; }, { passive: true });
+
+      els.stage.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey || !S.flip) return;     // Ctrl + scroll / trackpad pinch
+        e.preventDefault();
+        applyZoom(S.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY);
+      }, { passive: false });
+
+      /* ---------- Events ---------- */
+      els.prev.addEventListener('click', flipPrev);
+      els.next.addEventListener('click', flipNext);
+      els.sidePrev.addEventListener('click', flipPrev);
+      els.sideNext.addEventListener('click', flipNext);
+      els.floatPrev.addEventListener('click', flipPrev);
+      els.floatNext.addEventListener('click', flipNext);
+
+      els.pageInput.addEventListener('change', (e) => goTo(e.target.value));
+      els.pageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.target.blur(); goTo(e.target.value); }
+      });
+
+      els.zoomIn.addEventListener('click', () => zoomFromCenter(S.zoom + 0.5));
+      els.zoomOut.addEventListener('click', () => zoomFromCenter(S.zoom - 0.5));
+      els.zoomLabel.addEventListener('click', () => zoomFromCenter(1));
+
+      els.warm.addEventListener('click', () => {
+        S.warm = !S.warm;
+        document.body.classList.toggle('warm', S.warm);
+        els.warm.classList.toggle('active', S.warm);
+        toast(S.warm ? 'Warm paper tint on' : 'Standard paper');
+      });
+
+      els.full.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => toast('Fullscreen is restricted here'));
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      els.fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const buf = await file.arrayBuffer();
+        if (S.localBlobUrl) URL.revokeObjectURL(S.localBlobUrl);
+        S.localBlobUrl = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }));
+        S.sourceUrl = S.localBlobUrl;
+        S.fileName = file.name;
+        els.title.textContent = file.name.replace(/\.pdf$/i, '');
+        await loadPdf({ data: buf });
+        toast('Opened “' + file.name + '”');
+      });
+
+      els.download.addEventListener('click', () => {
+        if (!S.sourceUrl) return;
+        if (S.localBlobUrl && S.sourceUrl === S.localBlobUrl) {
+          const a = document.createElement('a');
+          a.href = S.localBlobUrl;
+          a.download = S.fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } else {
+          window.open(S.sourceUrl, '_blank', 'noopener');
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); flipNext(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); flipPrev(); }
+        else if (e.key === '=' || e.key === '+') els.zoomIn.click();
+        else if (e.key === '-') els.zoomOut.click();
+      });
+
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        if (!S.pdf || !S.urls.length) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => buildBook(S.cur), 220);
+      });
+
+      /* ---------- Boot ---------- */
+      window.addEventListener('DOMContentLoaded', () => {
+        els.title.textContent = CONFIG.TITLE;
+        if (CONFIG.SUBTITLE) els.subtitle.textContent = CONFIG.SUBTITLE;
+        else els.subtitle.classList.add('hidden');
+
+        if (CONFIG.LOGO_URL) {
+          els.logo.onerror = () => els.logo.classList.add('hidden');
+          els.logo.src = toRawUrl(CONFIG.LOGO_URL);
+        } else {
+          els.logo.classList.add('hidden');
+        }
+
+        if (!CONFIG.ALLOW_DOWNLOAD) els.download.classList.add('hidden');
+        if (!CONFIG.SHOW_LOCAL_UPLOAD) els.uploadWrap.classList.add('hidden');
+
+        if (S.warm) {
+          document.body.classList.add('warm');
+          els.warm.classList.add('active');
+        }
+
+        S.sourceUrl = toRawUrl(CONFIG.PDF_URL);
+        loadPdf({ url: S.sourceUrl });
+      });
+    })();
+  </script>
+</body>
+</html>
